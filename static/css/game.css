@@ -1,9 +1,10 @@
 /*
   The game: board, number pad and hint panel -- the parts Bootstrap has no
   class for. Loaded after Bootstrap and style.css, inside the app shell
-  (navbar, sidebar, <main>); the toolbar, status bar, dialogs, buttons,
-  list groups and switches around the board are Bootstrap markup and get no
-  rules here.
+  (navbar, sidebar, <main>); the dialogs, buttons, list groups and
+  switches around the board are Bootstrap markup and get no rules here.
+  The Play toolbar and status line sit in the navbar (#game-bar) and get
+  the few rules under "Play controls in the navbar".
 
   Mobile-first like style.css: the base rules are a phone -- board full
   width, controls stacked beneath it, the number pad one row of nine. The
@@ -40,6 +41,9 @@
   --game-pad: 2rem;
   --game-controls: 22rem;
   --game-chrome: 9rem;
+  /* Play keeps its toolbar in the navbar, so only <main>'s padding and a
+     little air sit above its board. */
+  --play-chrome: 4rem;
 
   --board-size: min( calc( 100vw - var( --game-pad ) ) , 62vh , 36rem );
 
@@ -395,6 +399,112 @@
 
 .print-heading { display: none; }
 
+/* --- Play controls in the navbar ------------------------------------------ */
+
+/* Shown only while Play is (GameShell.follow puts play-active on <html>).
+   From lg up the difficulty and label sit beside the brand; below lg they
+   head the sidebar instead (.sidebar-game) and the bar keeps the timer and
+   the buttons. */
+.game-bar,
+.sidebar-game { display: none; }
+
+.play-active .game-bar {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+/* The brand stops pushing everything right; the bar does it instead. */
+.play-active .app-navbar .navbar-brand { margin-right: 0 !important; }
+
+.game-bar-title {
+  align-items: baseline;
+  gap: 0.75rem;
+  min-width: 0;
+  padding-left: 1rem;
+  border-left: 1px solid color-mix( in srgb , var( --app-bar-text ) 25% , transparent );
+}
+
+.difficulty-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  font-size: 1.15rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.difficulty-button:hover,
+.difficulty-button:focus-visible { color: inherit; text-decoration: underline; }
+.difficulty-button .bi { font-size: 0.75rem; }
+
+.game-label {
+  overflow: hidden;
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.game-bar .game-label { color: var( --app-bar-muted ); }
+
+.game-bar-status {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-left: auto;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.game-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+}
+
+#timer-value { line-height: 1; }
+.game-bar-pause {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem;
+  font-size: 1.1rem;
+}
+
+/* Below lg the title is in the sidebar, so the clock centres in the room
+   between the brand and the buttons. */
+@media ( max-width: 61.99rem ) {
+  .game-bar-status { margin-right: auto; }
+}
+
+/* A phone: smaller icons, so all five fit beside the timer. Below 23rem
+   (narrower than most phones) the brand gives its room up too; the sidebar still names the app and
+   links home. */
+@media ( max-width: 47.99rem ) {
+  .play-active .app-navbar .container-fluid { gap: 0.25rem !important; }
+  .play-active .game-bar { gap: 0; }
+  .play-active .app-navbar .navbar-brand { font-size: 1.1rem; padding: 0; }
+  .game-bar-status { margin-left: auto; }
+  .game-bar-actions .app-icon-button { padding: 0.25rem; font-size: 1.25rem; }
+}
+@media ( max-width: 22.99rem ) {
+  .play-active .app-navbar .navbar-brand { display: none; }
+}
+
+.play-active .sidebar-game {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  margin-bottom: 1rem;
+  padding: 0 var( --bs-nav-link-padding-x , 1rem ) 1rem;
+  border-bottom: 1px solid var( --app-border );
+}
+.sidebar-game .game-label { max-width: 100%; color: var( --bs-secondary-color ); }
+
 /* The resize grip is a desktop tool (layout.js); the 48rem block shows it.
    The fullscreen button's two Bootstrap Icons swap with the state. */
 .board-resize { display: none; }
@@ -595,6 +705,11 @@
     --board-size: min( var( --board-user-size , min( 72vh , 34rem ) ) , calc( 100vw - var( --game-side ) - var( --game-pad ) - var( --game-controls ) ) , calc( 100dvh - var( --app-navbar-height , 4rem ) - var( --game-chrome ) ) );
   }
 
+  /* Play's toolbar is in the navbar, so its board may take that room. */
+  html:not( .is-fullscreen ):not( .board-only ) #play-slot {
+    --board-size: min( var( --board-user-size , min( 80vh , 40rem ) ) , calc( 100vw - var( --game-side ) - var( --game-pad ) - var( --game-controls ) ) , calc( 100dvh - var( --app-navbar-height , 4rem ) - var( --play-chrome ) ) );
+  }
+
   .board-resize { display: block; }
 
   .game-layout {
@@ -647,16 +762,17 @@
     text-align: center;
   }
 
-  /* Fullscreen: the board and the number pad, nothing else -- no navbar,
-     sidebar, toolbar, status bar or banners, so the board takes the full
-     height less <main>'s padding. */
+  /* Fullscreen: the board and the number pad, nothing else -- no sidebar,
+     status line or banners. The navbar stays with only the game's buttons,
+     so its button can leave fullscreen again. */
   .is-fullscreen {
     --game-side: 0rem;
-    /* The toolbar stays, so its button can leave fullscreen again. */
-    --board-size: min( var( --board-user-size , 100dvh ) , calc( 100vw - var( --game-pad ) - var( --game-controls ) ) , calc( 100dvh - var( --game-pad ) - 3.5rem ) );
+    --board-size: min( var( --board-user-size , 100dvh ) , calc( 100vw - var( --game-pad ) - var( --game-controls ) ) , calc( 100dvh - var( --game-pad ) - var( --app-navbar-height , 4rem ) ) );
   }
 
-  .is-fullscreen .app-navbar,
+  .is-fullscreen #sidebar-toggle,
+  .is-fullscreen .app-navbar .navbar-brand,
+  .is-fullscreen #app-nav,
   .is-fullscreen #sidebar,
   .is-fullscreen #view-only-banner,
   .is-fullscreen #maintenance-banner,
@@ -674,7 +790,7 @@
 
   .is-fullscreen .game-layout {
     align-items: center;
-    min-height: calc( 100dvh - var( --game-pad ) );
+    min-height: calc( 100dvh - var( --game-pad ) - var( --app-navbar-height , 4rem ) );
   }
 
   /* Board only (a setting): no number pad either -- it is a keyboard
@@ -718,9 +834,9 @@
   @page { margin: 1.5cm; }
 
   /* html.is-fullscreen and html.board-only set their own sizes. */
-  html, html.is-fullscreen, html.board-only { --board-size: 16cm; }
+  html, html.is-fullscreen, html.board-only, html #play-slot { --board-size: 16cm; }
 
-  .app-navbar, #sidebar, .game-toolbar, .status-bar, .controls, .board-overlay, .board-resize,
+  .app-navbar, #sidebar, .status-bar, .controls, .board-overlay, .board-resize,
   .modal, .modal-backdrop, .alert, .board-lines, .coords { display: none !important; }
 
   .app-main { padding: 0; }

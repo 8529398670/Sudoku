@@ -41,7 +41,52 @@
       </button>
       <!-- The app's name is the way home, from any screen. -->
       <a href="/" class="navbar-brand fw-semibold me-auto" data-i18n="app.title"></a>
-      <span class="navbar-text small d-none d-md-inline" data-i18n="app.tagline"></span>
+      <!-- The Play screen's controls, shown only while Play is (GameShell.follow
+           puts play-active on <html>). From lg up the difficulty and the
+           puzzle's label sit here; below that they move into the sidebar. -->
+      <div id="game-bar" class="game-bar">
+        <div class="game-bar-title d-none d-lg-flex">
+          <button id="difficulty-button" class="btn btn-link difficulty-button" type="button"
+                  data-i18n-attr="aria-label:menu.new_game,title:menu.new_game">
+            <span class="difficulty-name"></span><i class="bi bi-chevron-down" aria-hidden="true"></i>
+          </button>
+          <span class="game-label"></span>
+        </div>
+        <div class="game-bar-status status-bar">
+          <span id="temporary-badge" class="badge text-bg-warning" data-i18n="game.temporary_badge" data-i18n-attr="title:game.temporary_notice" hidden></span>
+          <span id="error-counter" hidden>
+            <span data-i18n="game.errors_label"></span>
+            <span id="error-count" class="fw-semibold"></span>
+          </span>
+          <span id="timer" class="d-inline-flex align-items-center gap-1">
+            <span id="timer-value" class="font-monospace"></span>
+            <button id="pause-button" class="btn btn-link app-icon-button game-bar-pause" type="button" data-i18n-attr="aria-label:game.pause,title:game.pause"><i class="bi bi-pause-fill" aria-hidden="true"></i></button>
+          </span>
+        </div>
+        <div class="game-bar-actions" role="toolbar" data-i18n-attr="aria-label:menu.more">
+          <button id="print-button" class="btn btn-link app-icon-button" type="button" data-i18n-attr="aria-label:menu.print,title:menu.print"><i class="bi bi-printer" aria-hidden="true"></i></button>
+          <button id="fullscreen-button" class="btn btn-link app-icon-button" type="button"><i class="bi bi-arrows-fullscreen icon-enter" aria-hidden="true"></i><i class="bi bi-fullscreen-exit icon-exit" aria-hidden="true"></i></button>
+          <button id="help-button" class="btn btn-link app-icon-button" type="button" data-i18n-attr="aria-label:menu.help,title:menu.help"><i class="bi bi-question-circle" aria-hidden="true"></i></button>
+          <button id="settings-button" class="btn btn-link app-icon-button" type="button" data-i18n-attr="aria-label:menu.settings,title:menu.settings"><i class="bi bi-sliders" aria-hidden="true"></i></button>
+          <div class="dropdown">
+            <button id="more-button" class="btn btn-link app-icon-button" type="button" data-bs-toggle="dropdown" aria-expanded="false"
+                    data-i18n-attr="aria-label:menu.more,title:menu.more"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
+            <ul id="more-menu" class="dropdown-menu dropdown-menu-end">
+              <li><button class="dropdown-item" type="button" data-action="hint" data-i18n="menu.hint"></button></li>
+              <li><button class="dropdown-item" type="button" data-action="check_cell" data-i18n="menu.check_cell"></button></li>
+              <li><button class="dropdown-item" type="button" data-action="check_puzzle" data-i18n="menu.check_puzzle"></button></li>
+              <li><button class="dropdown-item" type="button" data-action="reveal_cell" data-i18n="menu.reveal_cell"></button></li>
+              <li><button class="dropdown-item" type="button" data-action="reveal_puzzle" data-i18n="menu.reveal_puzzle"></button></li>
+              <li><hr class="dropdown-divider" /></li>
+              <li><button class="dropdown-item" type="button" data-action="reset" data-i18n="menu.reset_puzzle"></button></li>
+              <li><hr class="dropdown-divider" /></li>
+              <li><button class="dropdown-item" type="button" data-action="new_game" data-i18n="menu.new_game"></button></li>
+              <li><button class="dropdown-item" type="button" data-action="share" data-i18n="menu.share"></button></li>
+              <li><button class="dropdown-item" type="button" data-action="print" data-i18n="menu.print"></button></li>
+            </ul>
+          </div>
+        </div>
+      </div>
       <div id="app-nav" class="d-flex align-items-center gap-2" hidden>
         <!-- The app's own top-level links go here. Your account is in the
              sidebar, not up here. -->
@@ -63,6 +108,15 @@
                 data-i18n-attr="aria-label:nav.close"></button>
       </div>
       <div class="offcanvas-body">
+        <!-- Below lg the navbar has no room for the puzzle's difficulty and
+             label, so they head the sidebar while Play is showing. -->
+        <div class="sidebar-game d-lg-none">
+          <button id="sidebar-difficulty-button" class="btn btn-link difficulty-button" type="button" data-bs-dismiss="offcanvas" data-bs-target="#sidebar"
+                  data-i18n-attr="aria-label:menu.new_game,title:menu.new_game">
+            <span class="difficulty-name"></span><i class="bi bi-chevron-down" aria-hidden="true"></i>
+          </button>
+          <span class="game-label"></span>
+        </div>
         <nav id="sidebar-nav" class="nav nav-pills flex-column w-100 gap-1" data-i18n-attr="aria-label:nav.sidebar_label">
           <!-- The game, for everyone, signed in or not (GameShell.init). -->
           <a class="nav-link" href="/play" data-nav="play"><i class="bi bi-grid-3x3" aria-hidden="true"></i><span data-i18n="nav.play"></span></a>
@@ -128,50 +182,10 @@
       <section id="game-screens">
         <section class="view view-wide game-view" data-view="play" data-path="/play"
                  data-path-prefix="/play/ /daily/ /easy/ /medium/ /hard/ /expert/" id="play-view">
-          <div class="d-flex flex-wrap align-items-center gap-2 game-toolbar">
-            <h2 class="view-title h4 mb-0 me-auto">
-              <button id="difficulty-button" class="btn btn-link link-body-emphasis text-decoration-none fs-4 fw-semibold p-0 d-inline-flex align-items-center gap-1" type="button"
-                      data-i18n-attr="aria-label:menu.new_game,title:menu.new_game">
-                <span id="difficulty-name"></span><i class="bi bi-chevron-down fs-6" aria-hidden="true"></i>
-              </button>
-            </h2>
-            <div class="btn-toolbar gap-1" role="toolbar" data-i18n-attr="aria-label:menu.more">
-              <button id="print-button" class="btn btn-outline-secondary d-none d-md-inline-block" type="button" data-i18n-attr="aria-label:menu.print,title:menu.print"><i class="bi bi-printer" aria-hidden="true"></i></button>
-              <button id="fullscreen-button" class="btn btn-outline-secondary d-none d-md-inline-block" type="button"><i class="bi bi-arrows-fullscreen icon-enter" aria-hidden="true"></i><i class="bi bi-fullscreen-exit icon-exit" aria-hidden="true"></i></button>
-              <button id="help-button" class="btn btn-outline-secondary" type="button" data-i18n-attr="aria-label:menu.help,title:menu.help"><i class="bi bi-question-circle" aria-hidden="true"></i></button>
-              <button id="settings-button" class="btn btn-outline-secondary" type="button" data-i18n-attr="aria-label:menu.settings,title:menu.settings"><i class="bi bi-sliders" aria-hidden="true"></i></button>
-              <div class="dropdown">
-                <button id="more-button" class="btn btn-outline-secondary" type="button" data-bs-toggle="dropdown" aria-expanded="false"
-                        data-i18n-attr="aria-label:menu.more,title:menu.more"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
-                <ul id="more-menu" class="dropdown-menu dropdown-menu-end">
-                  <li><button class="dropdown-item" type="button" data-action="hint" data-i18n="menu.hint"></button></li>
-                  <li><button class="dropdown-item" type="button" data-action="check_cell" data-i18n="menu.check_cell"></button></li>
-                  <li><button class="dropdown-item" type="button" data-action="check_puzzle" data-i18n="menu.check_puzzle"></button></li>
-                  <li><button class="dropdown-item" type="button" data-action="reveal_cell" data-i18n="menu.reveal_cell"></button></li>
-                  <li><button class="dropdown-item" type="button" data-action="reveal_puzzle" data-i18n="menu.reveal_puzzle"></button></li>
-                  <li><hr class="dropdown-divider" /></li>
-                  <li><button class="dropdown-item" type="button" data-action="reset" data-i18n="menu.reset_puzzle"></button></li>
-                  <li><hr class="dropdown-divider" /></li>
-                  <li><button class="dropdown-item" type="button" data-action="new_game" data-i18n="menu.new_game"></button></li>
-                  <li><button class="dropdown-item" type="button" data-action="share" data-i18n="menu.share"></button></li>
-                  <li><button class="dropdown-item" type="button" data-action="print" data-i18n="menu.print"></button></li>
-                </ul>
-              </div>
-            </div>
-          </div>
-
-          <div class="d-flex flex-wrap align-items-center gap-3 small status-bar">
-            <span id="game-label" class="text-body-secondary fw-semibold"></span>
-            <span id="temporary-badge" class="badge text-bg-warning" data-i18n="game.temporary_badge" data-i18n-attr="title:game.temporary_notice" hidden></span>
-            <span id="error-counter" class="ms-auto" hidden>
-              <span data-i18n="game.errors_label"></span>
-              <span id="error-count" class="fw-semibold"></span>
-            </span>
-            <span id="timer" class="d-inline-flex align-items-center gap-1 ms-auto">
-              <span id="timer-value" class="font-monospace"></span>
-              <button id="pause-button" class="btn btn-sm btn-link link-body-emphasis p-0" type="button" data-i18n-attr="aria-label:game.pause,title:game.pause"><i class="bi bi-pause-fill" aria-hidden="true"></i></button>
-            </span>
-          </div>
+          <!-- The Play screen's toolbar and status line live in the navbar
+               (#game-bar). This heading is for the page title and screen
+               readers (Nav.announce); play.js fills it. -->
+          <h2 id="play-heading" class="view-title visually-hidden"></h2>
 
           <div id="play-slot" class="game-slot"></div>
         </section>

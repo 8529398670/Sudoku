@@ -1,4 +1,4 @@
-// The Play screen's toolbar and the game's dialogs: the ⋯ menu (a Bootstrap
+// The Play screen's toolbar (in the navbar) and the game's dialogs: the ⋯ menu (a Bootstrap
 // dropdown), New Game, Help, Settings, the solved summary, and
 // confirmations (Dom.confirm). Dialogs are Bootstrap modals, which bring
 // focus trapping and Esc-to-close.
@@ -10,7 +10,9 @@ const Menu = {
       item.addEventListener( "click" , function () { Play.action( item.getAttribute( "data-action" ) ); } );
     } );
 
-    Dom.get( "difficulty-button" ).addEventListener( "click" , function () { Menu.openNewGame( false ); } );
+    Dom.all( ".difficulty-button" ).forEach( function ( button ) {
+      button.addEventListener( "click" , function () { Menu.openNewGame( false ); } );
+    } );
     Dom.get( "help-button" ).addEventListener( "click" , function () { Menu.open( "help-dialog" ); } );
     Dom.get( "settings-button" ).addEventListener( "click" , function () { Menu.open( "settings-dialog" ); } );
     Dom.get( "print-button" ).addEventListener( "click" , function () { Play.print(); } );

@@ -628,8 +628,10 @@ const Play = {
     const label = Game.meta.kind === "daily"
       ? I18n.format( "game.label_daily" , { date: Generator.displayDate( Game.meta.date ) } )
       : I18n.get( "game.label_random" );
-    Dom.text( Dom.get( "difficulty-name" ) , difficulty );
-    Dom.text( Dom.get( "game-label" ) , label );
+    // The navbar has one copy, the sidebar (below lg) the other.
+    Dom.all( ".difficulty-name" ).forEach( function ( node ) { Dom.text( node , difficulty ); } );
+    Dom.all( ".game-label" ).forEach( function ( node ) { Dom.text( node , label ); } );
+    Dom.text( Dom.get( "play-heading" ) , difficulty );
     Dom.text( Dom.get( "print-heading" ) , I18n.format( "print.heading" , { difficulty: difficulty , label: label } ) );
   },
 

@@ -77,6 +77,8 @@ const GameShell = {
   },
 
   follow( screen ) {
+    // The Play controls in the navbar and sidebar show only on Play.
+    document.documentElement.classList.toggle( "play-active" , screen === "play" );
     const target = this.screens[ screen ];
     if ( target ) this.mount( target.controller , target.slot );
     else this.park();
