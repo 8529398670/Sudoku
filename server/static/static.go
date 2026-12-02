@@ -58,11 +58,13 @@ var signedOutPaths = map[string]bool{
 	"signed-out/invalid": true, "signed-out/expired": true, "signed-out/ended": true,
 }
 
-// Go's built-in MIME table has no web fonts, and the OS one it consults (if
-// any) varies by machine. The vendored icon font needs these.
+// Go's built-in MIME table has no web fonts or web manifest, and the OS one
+// it consults (if any) varies by machine. The vendored icon font and
+// site.webmanifest need these.
 func init() {
 	mime.AddExtensionType( ".woff2" , "font/woff2" )
 	mime.AddExtensionType( ".woff" , "font/woff" )
+	mime.AddExtensionType( ".webmanifest" , "application/manifest+json" )
 }
 
 type Server struct {
