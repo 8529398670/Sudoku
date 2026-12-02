@@ -1,0 +1,857 @@
+/*
+  The game: board, number pad and hint panel -- the parts Bootstrap has no
+  class for. Loaded after Bootstrap and style.css, inside the app shell
+  (navbar, sidebar, <main>); the toolbar, status bar, dialogs, buttons,
+  list groups and switches around the board are Bootstrap markup and get no
+  rules here.
+
+  Mobile-first like style.css: the base rules are a phone -- board full
+  width, controls stacked beneath it, the number pad one row of nine. The
+  48rem block puts the controls beside the board with a 3x3 pad and sizes
+  the board to what is left of the window once the sidebar (from 64rem,
+  unless <html> has sidebar-collapsed) and the controls column are paid for.
+  layout.js puts is-fullscreen, board-only and is-resizing on <html>.
+
+  Every board colour is a token, so the dark theme ([data-bs-theme="dark"])
+  is a list of values, not a second set of rules.
+*/
+
+/* The game's older base tokens, mapped onto the app's. The colours of the
+   board and hint marks below stay the game's own. On :root so the dialogs,
+   which sit outside the stage, and the replay screen resolve them too. */
+:root {
+  --fg: var( --app-text );
+  --fg-muted: var( --bs-secondary-color );
+  --bg: var( --app-bg );
+  --border: var( --app-border );
+  --accent: var( --app-accent );
+  --card-bg: var( --app-surface );
+  --ok-fg: var( --bs-success-text-emphasis );
+  --ok-bg: var( --bs-success-bg-subtle );
+  --warn-fg: var( --bs-warning-text-emphasis );
+  --warn-bg: var( --bs-warning-bg-subtle );
+  --error-fg: var( --bs-danger-text-emphasis );
+  --error-bg: var( --bs-danger-bg-subtle );
+
+  /* What the board gives up room to, in the formulas below: the sidebar
+     (lg and up), <main>'s side padding, the controls column beside the
+     board, and the height of the toolbar and status bar over it. */
+  --game-side: 0rem;
+  --game-pad: 2rem;
+  --game-controls: 22rem;
+  --game-chrome: 9rem;
+
+  --board-size: min( calc( 100vw - var( --game-pad ) ) , 62vh , 36rem );
+
+  --board-edge: #121212;
+  --box-line: #8e8e8e;
+  --cell-line: #cdcdcd;
+  --cell-bg: #ffffff;
+  --given-bg: #e3e3e3;
+  --given-fg: #121212;
+  --entered-fg: #2860d8;
+  --revealed-fg: #7a52c7;
+  --wrong-fg: #d0312d;
+  --wrong-tint: rgba( 208 , 49 , 45 , 0.16 );
+  --conflict-tint: rgba( 208 , 49 , 45 , 0.12 );
+  --peer-bg: #fbeecb;
+  --peer-given-bg: #d9cba8;
+  --same-bg: #ffc768;
+  --same-given-bg: #e9972a;
+  --selected-bg: #ff9d0a;
+  --hint-ring: #2860d8;
+  --note-fg: #6a6a6a;
+
+  /* Hint marks (hint-explain.js names the roles). */
+  --m-unit: rgba( 40 , 96 , 216 , 0.09 );
+  --m-pattern: #d6e4ff;
+  --m-target: #e8590c;
+  --m-pivot: #e7d8ff;
+  --m-pincer: #cdeee6;
+  --m-fin: #ffe3a3;
+  --m-colour-a: #c8eccf;
+  --m-colour-b: #cfe0ff;
+  --m-blocker: #ffd8cc;
+  --m-ruled: rgba( 90 , 90 , 90 , 0.16 );
+  --n-keep: #2b8a3e;
+  --n-elim: #d6336c;
+  --n-a: #2b8a3e;
+  --n-b: #1971c2;
+  --link-strong: #1971c2;
+  --link-weak: #1971c2;
+  --link-sees: #e8590c;
+
+  --key-bg: #e2e2e2;
+  --key-fg: #121212;
+  --key-border: #d2d2d2;
+  --key-done-fg: #a6a6a6;
+  --toggle-bg: #ffffff;
+  --toggle-fg: #555555;
+  --toggle-on-bg: #121212;
+  --toggle-on-fg: #ffffff;
+  --overlay-bg: rgba( 255 , 255 , 255 , 0.92 );
+}
+
+[data-bs-theme="dark"] {
+  --board-edge: #d6d6d6;
+  --box-line: #7a7f87;
+  --cell-line: #353a42;
+  --cell-bg: #191c21;
+  --given-bg: #2b3037;
+  --given-fg: #f1f1f1;
+  --entered-fg: #7eaaff;
+  --revealed-fg: #c4a6ff;
+  --wrong-fg: #ff8b80;
+  --wrong-tint: rgba( 255 , 110 , 100 , 0.18 );
+  --conflict-tint: rgba( 255 , 110 , 100 , 0.14 );
+  --peer-bg: #373020;
+  --peer-given-bg: #4a412b;
+  --same-bg: #7a5414;
+  --same-given-bg: #94600f;
+  --selected-bg: #c66f00;
+  --hint-ring: #7eaaff;
+  --note-fg: #a2a9b3;
+
+  --m-unit: rgba( 126 , 170 , 255 , 0.1 );
+  --m-pattern: #263a5e;
+  --m-target: #ff922b;
+  --m-pivot: #3d2f5c;
+  --m-pincer: #1d4a42;
+  --m-fin: #4f3d12;
+  --m-colour-a: #1f4a2a;
+  --m-colour-b: #1f3a63;
+  --m-blocker: #5a2f22;
+  --m-ruled: rgba( 255 , 255 , 255 , 0.1 );
+  --n-keep: #51cf66;
+  --n-elim: #ff6b9a;
+  --n-a: #51cf66;
+  --n-b: #74c0fc;
+  --link-strong: #74c0fc;
+  --link-weak: #74c0fc;
+  --link-sees: #ffa94d;
+
+  --key-bg: #2b3037;
+  --key-fg: #f1f1f1;
+  --key-border: #3a4048;
+  --key-done-fg: #6b7079;
+  --toggle-bg: #191c21;
+  --toggle-fg: #a2a9b3;
+  --toggle-on-bg: #f1f1f1;
+  --toggle-on-fg: #121212;
+  --overlay-bg: rgba( 25 , 28 , 33 , 0.94 );
+}
+
+
+/* --- layout ---------------------------------------------------------------- */
+
+/* The stage is moved into Play's or Training's slot (game_shell.js); the
+   screen's own width comes from .view, so the stage only lays out the board
+   and its controls. */
+.game-app { width: 100%; }
+
+.game-layout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.board-column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+#error-count { color: var( --wrong-fg ); }
+
+/* --- board ----------------------------------------------------------------- */
+
+.board-wrap {
+  position: relative;
+  width: var( --board-size );
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat( 9 , 1fr );
+  grid-template-rows: repeat( 9 , 1fr );
+  width: var( --board-size );
+  height: var( --board-size );
+  background: var( --cell-bg );
+  border: 3px solid var( --board-edge );
+  font-size: calc( var( --board-size ) / 9 * 0.6 );
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.board:focus-visible { outline: 2px solid var( --accent ); outline-offset: 3px; }
+
+.board-row { display: contents; }
+
+.cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var( --cell-bg );
+  border-right: 1px solid var( --cell-line );
+  border-bottom: 1px solid var( --cell-line );
+  cursor: pointer;
+}
+
+.board-row .cell:last-child { border-right: none; }
+.board-row:last-child .cell { border-bottom: none; }
+.cell.edge-right { border-right: 3px solid var( --box-line ); }
+.cell.edge-bottom { border-bottom: 3px solid var( --box-line ); }
+
+.cell .value { line-height: 1; font-weight: 500; }
+
+.cell.given { background: var( --given-bg ); color: var( --given-fg ); }
+.cell.given .value { font-weight: 700; }
+.cell.entered { color: var( --entered-fg ); }
+.cell.revealed { color: var( --revealed-fg ); }
+
+/* Highlights, weakest first so the stronger ones win. */
+.cell.peer { background: var( --peer-bg ); }
+.cell.given.peer { background: var( --peer-given-bg ); }
+.cell.same { background: var( --same-bg ); }
+.cell.given.same { background: var( --same-given-bg ); }
+.cell.selected { background: var( --selected-bg ); }
+
+/* Tints layer over whatever highlight the cell already has. */
+.cell.conflict { background-image: linear-gradient( var( --conflict-tint ) , var( --conflict-tint ) ); }
+.cell.conflict .value { color: var( --wrong-fg ); }
+.cell.wrong { background-image: linear-gradient( var( --wrong-tint ) , var( --wrong-tint ) ); }
+.cell.wrong .value { color: var( --wrong-fg ); }
+.cell.hint { box-shadow: inset 0 0 0 3px var( --hint-ring ); }
+
+/* --- hint marks ------------------------------------------------------------ */
+
+/* Shading for the units a hint is about; a tint, so it layers over givens. */
+.cell.m-unit { background-image: linear-gradient( var( --m-unit ) , var( --m-unit ) ); }
+.cell.selected-quiet { box-shadow: inset 0 0 0 2px var( --box-line ); }
+
+.cell.m-pattern { background-color: var( --m-pattern ); }
+.cell.m-pivot { background-color: var( --m-pivot ); }
+.cell.m-pincer { background-color: var( --m-pincer ); }
+.cell.m-fin { background-color: var( --m-fin ); }
+.cell.m-colour-a { background-color: var( --m-colour-a ); }
+.cell.m-colour-b { background-color: var( --m-colour-b ); }
+.cell.m-blocker { background-color: var( --m-blocker ); }
+.cell.m-blocker .value { text-decoration: underline; text-underline-offset: 0.12em; }
+.cell.m-ruled { background-image: repeating-linear-gradient( 45deg , var( --m-ruled ) 0 3px , transparent 3px 8px ); }
+.cell.m-dim .value { opacity: 0.35; }
+.cell.m-target { box-shadow: inset 0 0 0 3px var( --m-target ); }
+.cell.m-place .value { color: var( --m-target ); opacity: 0.75; }
+
+.note.n-dim { opacity: 0.22; }
+.note.n-ghost { font-style: italic; opacity: 0.55; }
+.note.n-focus { color: var( --given-fg ); font-weight: 800; }
+.note.n-keep,
+.note.n-elim,
+.note.n-a,
+.note.n-b {
+  color: #ffffff;
+  font-weight: 800;
+  border-radius: 50%;
+}
+.note.n-keep { background: var( --n-keep ); }
+.note.n-a { background: var( --n-a ); }
+.note.n-b { background: var( --n-b ); }
+.note.n-elim { background: var( --n-elim ); border-radius: 3px; text-decoration: line-through; }
+[data-bs-theme="dark"] .note.n-keep,
+[data-bs-theme="dark"] .note.n-elim,
+[data-bs-theme="dark"] .note.n-a,
+[data-bs-theme="dark"] .note.n-b { color: #0b0d10; }
+
+/* Links between candidates, drawn by board.js in pixels over the board. */
+.board-lines {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.board-lines .link { stroke-width: 2.5; stroke-linecap: round; fill: none; }
+.board-lines .link-strong { stroke: var( --link-strong ); }
+.board-lines .link-weak { stroke: var( --link-weak ); stroke-dasharray: 6 5; }
+.board-lines .link-sees { stroke: var( --link-sees ); stroke-width: 1.8; stroke-dasharray: 2 4; }
+.board-lines marker path { fill: var( --link-sees ); }
+
+/* Row and column numbers; shown beside the board on wider screens only. */
+.coords { display: none; }
+
+/* --- hint panel ------------------------------------------------------------ */
+
+.hint-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.8rem 0.85rem;
+  color: var( --fg );
+  background: var( --card-bg );
+  border: 2px solid var( --hint-ring );
+  border-radius: 12px;
+}
+
+.hint-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.hint-title { margin: 0; font-size: 1.05rem; font-weight: 800; }
+
+/* The level buttons are made by hint.js as plain <button>s, not .btn. */
+.hint-levels {
+  display: grid;
+  grid-template-columns: repeat( 4 , 1fr );
+  overflow: hidden;
+  border: 1px solid var( --key-border );
+  border-radius: 8px;
+}
+
+.hint-level {
+  min-height: 34px;
+  padding: 0.2rem 0.15rem;
+  color: var( --toggle-fg );
+  background: var( --toggle-bg );
+  border: none;
+  border-radius: 0;
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.hint-level[aria-checked="true"] {
+  color: var( --toggle-on-fg );
+  background: var( --toggle-on-bg );
+  font-weight: 700;
+}
+
+.hint-text { margin: 0; min-height: 2.9em; font-size: 0.95rem; line-height: 1.45; }
+
+.hint-steps,
+.hint-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.hint-progress { color: var( --fg-muted ); font-size: 0.85rem; }
+.hint-learn { color: var( --accent ); font-size: 0.85rem; }
+#hint-apply { margin-left: auto; }
+
+.notes {
+  position: absolute;
+  inset: 1px;
+  display: grid;
+  grid-template-columns: repeat( 3 , 1fr );
+  grid-template-rows: repeat( 3 , 1fr );
+  color: var( --note-fg );
+  font-size: calc( var( --board-size ) / 9 * 0.26 );
+  line-height: 1;
+  pointer-events: none;
+}
+
+.note {
+  display: grid;
+  place-items: center;
+  visibility: hidden;
+  border-radius: 3px;
+}
+
+.note.on { visibility: visible; }
+.cell.selected .notes { color: var( --given-fg ); }
+.note.match { background: var( --same-bg ); color: var( --given-fg ); font-weight: 700; }
+
+.is-paused .board .value,
+.is-paused .board .notes { visibility: hidden; }
+
+.board-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  background: var( --overlay-bg );
+  font-weight: 700;
+  text-align: center;
+}
+
+.board-overlay p { margin: 0; }
+
+.print-heading { display: none; }
+
+/* The resize grip is a desktop tool (layout.js); the 48rem block shows it.
+   The fullscreen button's two Bootstrap Icons swap with the state. */
+.board-resize { display: none; }
+
+#fullscreen-button .icon-exit,
+.is-fullscreen #fullscreen-button .icon-enter { display: none; }
+.is-fullscreen #fullscreen-button .icon-exit { display: inline; }
+
+/* Sits just off the board's corner, so it never covers the last cell. */
+.board-resize {
+  position: absolute;
+  right: -18px;
+  bottom: -18px;
+  z-index: 6;
+  width: 22px;
+  height: 22px;
+  color: var( --box-line );
+  cursor: nwse-resize;
+  touch-action: none;
+  opacity: 0.6;
+}
+
+.board-resize svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.board-resize:hover,
+.is-resizing .board-resize { color: var( --fg ); opacity: 1; }
+.is-resizing { cursor: nwse-resize; user-select: none; -webkit-user-select: none; }
+
+/* --- controls -------------------------------------------------------------- */
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: var( --board-size );
+}
+
+.mode-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  overflow: hidden;
+  border: 1px solid var( --key-border );
+  border-radius: 8px;
+}
+
+.mode-toggle button {
+  min-height: 40px;
+  padding: 0.3rem;
+  color: var( --toggle-fg );
+  background: var( --toggle-bg );
+  border: none;
+  border-radius: 0;
+  font-weight: 500;
+}
+
+.mode-toggle button[aria-checked="true"] {
+  color: var( --toggle-on-fg );
+  background: var( --toggle-on-bg );
+  font-weight: 600;
+}
+
+.number-pad {
+  display: grid;
+  grid-template-columns: repeat( 9 , 1fr );
+  gap: 4px;
+}
+
+.pad-key {
+  position: relative;
+  min-width: 0;
+  min-height: 52px;
+  padding: 0;
+  color: var( --key-fg );
+  background: var( --key-bg );
+  border: 1px solid var( --key-border );
+  border-radius: 6px;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1;
+  touch-action: manipulation;
+}
+
+.pad-key:active:not( :disabled ) { filter: brightness( 0.92 ); }
+.pad-key.done { color: var( --key-done-fg ); font-weight: 400; }
+
+.pad-small {
+  display: none;
+  position: absolute;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.candidate-mode .pad-big { display: none; }
+.candidate-mode .pad-small { display: block; }
+
+/* Each digit sits where its pencil mark would in a cell. */
+.pad-pos-1 { top: 4px; left: 5px; }
+.pad-pos-2 { top: 4px; left: 50%; transform: translateX( -50% ); }
+.pad-pos-3 { top: 4px; right: 5px; }
+.pad-pos-4 { top: 50%; left: 5px; transform: translateY( -50% ); }
+.pad-pos-5 { top: 50%; left: 50%; transform: translate( -50% , -50% ); }
+.pad-pos-6 { top: 50%; right: 5px; transform: translateY( -50% ); }
+.pad-pos-7 { bottom: 4px; left: 5px; }
+.pad-pos-8 { bottom: 4px; left: 50%; transform: translateX( -50% ); }
+.pad-pos-9 { bottom: 4px; right: 5px; }
+
+.action-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.action-button {
+  display: inline-grid;
+  place-items: center;
+  min-height: 46px;
+  color: var( --key-fg );
+  background: var( --key-bg );
+  border: 1px solid var( --key-border );
+  border-radius: 6px;
+  font-weight: 700;
+}
+
+.mode-toggle button:disabled,
+.pad-key:disabled,
+.action-button:disabled,
+.hint-level:disabled { opacity: 0.45; cursor: default; }
+
+.key-hint { margin: 0; }
+
+/* --- new-game dialog -------------------------------------------------------- */
+
+/* The buttons are Bootstrap's; only the badge under the name is the game's. */
+.option-badge { min-height: 1em; }
+.difficulty-option[data-state="solved"] .option-badge { color: var( --ok-fg ); }
+.difficulty-option[data-state="playing"] .option-badge { color: var( --accent ); }
+
+/* --- settings dialog -------------------------------------------------------- */
+
+.level-setting { padding: 0.5rem 0; border-top: 1px solid var( --border ); }
+
+/* --- stats ------------------------------------------------------------------ */
+
+/* The <dl> needs dt before dd; the number reads better on top. */
+.stat { display: flex; flex-direction: column-reverse; align-items: center; text-align: center; }
+.stat-value { margin: 0; font-size: 1.6rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.stat-label { color: var( --fg-muted ); font-size: 0.75rem; }
+
+/* --- training --------------------------------------------------------------- */
+
+/* train.js toggles .mastered on a list-group item; its badge turns green. */
+#train-list .mastered .train-badge { color: var( --ok-fg ); font-weight: 700; opacity: 1; }
+#train-list .active.mastered .train-badge { color: inherit; }
+
+.review-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: var( --board-size );
+}
+
+.review-progress { color: var( --fg-muted ); font-size: 0.95rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.drill-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.75rem 0.85rem;
+  background: var( --card-bg );
+  border: 1px solid var( --border );
+  border-radius: 12px;
+}
+
+.drill-technique { margin: 0; font-size: 1.1rem; font-weight: 800; }
+.drill-prompt { margin: 0; font-size: 0.95rem; line-height: 1.4; }
+.drill-progress { margin: 0; }
+
+.drill-result { margin: 0; padding: 0.45rem 0.6rem; border-radius: 8px; font-size: 0.92rem; font-weight: 600; }
+.drill-result.good { color: var( --ok-fg ); background: var( --ok-bg ); }
+.drill-result.bad { color: var( --error-fg ); background: var( --error-bg ); }
+
+/* --- wider screens ----------------------------------------------------------- */
+
+@media ( min-width: 48rem ) {
+  /* --board-user-size is the player's own size from the resize grip
+     (layout.js). Whatever it says, the board never outgrows the room: the
+     window less the sidebar, <main>'s padding and the controls column
+     beside it, and less the navbar, toolbar and status bar above it. */
+  :root {
+    --board-size: min( var( --board-user-size , min( 72vh , 34rem ) ) , calc( 100vw - var( --game-side ) - var( --game-pad ) - var( --game-controls ) ) , calc( 100dvh - var( --app-navbar-height , 4rem ) - var( --game-chrome ) ) );
+  }
+
+  .board-resize { display: block; }
+
+  .game-layout {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2rem;
+  }
+
+  .controls { width: 16rem; gap: 0.75rem; }
+
+  .number-pad {
+    grid-template-columns: repeat( 3 , 1fr );
+    gap: 0.6rem;
+  }
+
+  .pad-key { min-height: 4.4rem; font-size: 2.1rem; }
+  .pad-small { font-size: 1rem; }
+  .pad-pos-1, .pad-pos-2, .pad-pos-3 { top: 6px; }
+  .pad-pos-7, .pad-pos-8, .pad-pos-9 { bottom: 6px; }
+  .pad-pos-1, .pad-pos-4, .pad-pos-7 { left: 8px; }
+  .pad-pos-3, .pad-pos-6, .pad-pos-9 { right: 8px; }
+
+  .action-button { min-height: 3.2rem; font-size: 1.05rem; }
+
+  .board-wrap.show-coords .coords {
+    position: absolute;
+    display: grid;
+    color: var( --fg-muted );
+    font-size: 0.75rem;
+    font-weight: 600;
+    pointer-events: none;
+  }
+
+  .coords-rows {
+    top: 3px;
+    bottom: 3px;
+    left: -1.25rem;
+    width: 1rem;
+    grid-template-rows: repeat( 9 , 1fr );
+    align-items: center;
+    text-align: right;
+  }
+
+  .coords-cols {
+    top: -1.2rem;
+    left: 3px;
+    right: 3px;
+    grid-template-columns: repeat( 9 , 1fr );
+    text-align: center;
+  }
+
+  /* Fullscreen: the board and the number pad, nothing else -- no navbar,
+     sidebar, toolbar, status bar or banners, so the board takes the full
+     height less <main>'s padding. */
+  .is-fullscreen {
+    --game-side: 0rem;
+    /* The toolbar stays, so its button can leave fullscreen again. */
+    --board-size: min( var( --board-user-size , 100dvh ) , calc( 100vw - var( --game-pad ) - var( --game-controls ) ) , calc( 100dvh - var( --game-pad ) - 3.5rem ) );
+  }
+
+  .is-fullscreen .app-navbar,
+  .is-fullscreen #sidebar,
+  .is-fullscreen #view-only-banner,
+  .is-fullscreen #maintenance-banner,
+  .is-fullscreen #announcement-banner,
+  .is-fullscreen #error-banner,
+  .is-fullscreen .status-bar,
+  .is-fullscreen #train-view .view-title,
+  .is-fullscreen #train-view .col-xl-3,
+  .is-fullscreen .mode-toggle,
+  .is-fullscreen .action-row,
+  .is-fullscreen #auto-candidate-row,
+  .is-fullscreen .key-hint { display: none !important; }
+
+  .is-fullscreen #train-view .col-xl-9 { width: 100%; }
+
+  .is-fullscreen .game-layout {
+    align-items: center;
+    min-height: calc( 100dvh - var( --game-pad ) );
+  }
+
+  /* Board only (a setting): no number pad either -- it is a keyboard
+     layout, which is why it stops at this breakpoint. The navbar and
+     sidebar stay. */
+  .board-only {
+    --board-size: min( var( --board-user-size , 100dvh ) , calc( 100vw - var( --game-side ) - var( --game-pad ) ) , calc( 100dvh - var( --app-navbar-height , 4rem ) - var( --game-pad ) - 3rem ) );
+  }
+
+  .board-only .status-bar,
+  .board-only .controls { display: none; }
+
+  .board-only .game-layout { align-items: center; }
+}
+
+/* Bootstrap's lg: the sidebar becomes a fixed column beside <main>, and
+   <main> pads more. Collapsing the sidebar gives its width back. */
+@media ( min-width: 62rem ) {
+  :root {
+    --game-side: var( --app-sidebar-width , 15rem );
+    --game-pad: 3rem;
+  }
+
+  .sidebar-collapsed { --game-side: 0rem; }
+  .is-fullscreen { --game-side: 0rem; }
+}
+
+/* Bootstrap's xl: Training puts the technique list in a quarter of the row,
+   so the board and controls get the other three quarters. */
+@media ( min-width: 75rem ) {
+  html:not( .is-fullscreen ):not( .board-only ) #train-slot {
+    --board-size: min( var( --board-user-size , min( 72vh , 34rem ) ) , calc( ( 100vw - var( --game-side ) - var( --game-pad ) ) * 0.75 - 1.5rem - var( --game-controls ) ) , calc( 100dvh - var( --app-navbar-height , 4rem ) - var( --game-chrome ) ) );
+  }
+}
+
+/* --- print ------------------------------------------------------------------- */
+
+/* A clean puzzle to solve on paper: the givens and a heading, nothing that
+   depends on what was on screen. */
+@media print {
+  @page { margin: 1.5cm; }
+
+  /* html.is-fullscreen and html.board-only set their own sizes. */
+  html, html.is-fullscreen, html.board-only { --board-size: 16cm; }
+
+  .app-navbar, #sidebar, .game-toolbar, .status-bar, .controls, .board-overlay, .board-resize,
+  .modal, .modal-backdrop, .alert, .board-lines, .coords { display: none !important; }
+
+  .app-main { padding: 0; }
+  .game-layout { display: block; }
+  .board-wrap { margin: 0 auto; }
+
+  .print-heading {
+    display: block;
+    margin: 0 0 0.75cm;
+    color: #000000;
+    font: 700 15pt Georgia, "Times New Roman", serif;
+    text-align: center;
+  }
+
+  .board { border-color: #000000; }
+
+  .cell {
+    color: #000000 !important;
+    background: #ffffff !important;
+    background-image: none !important;
+    border-color: #8a8a8a;
+    box-shadow: none !important;
+  }
+
+  .cell.edge-right { border-right-color: #000000; }
+  .cell.edge-bottom { border-bottom-color: #000000; }
+  .cell:not( .given ) .value, .notes { visibility: hidden !important; }
+}
+
+/* --- the admin's replay screen ---------------------------------------------- */
+
+.replay-header {
+  align-items: flex-start;
+  padding: 0.75rem 0;
+  gap: 1rem;
+}
+
+.replay-heading { font-size: 1.2rem; }
+.replay-sub { margin: 0; }
+
+.replay-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem 0;
+}
+
+.replay-board-column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.replay-controls {
+  width: var( --board-size );
+  max-width: 100%;
+}
+
+.replay-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.replay-buttons #step-play { min-width: 5rem; }
+
+.replay-speed {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-left: auto;
+  font-size: 0.85rem;
+  color: var( --fg-muted );
+}
+
+.replay-speed select { min-height: 36px; padding: 0 0.4rem; width: auto; }
+
+.replay-scrubber { width: 100%; margin: 0.5rem 0 0; }
+
+.replay-counter { margin: 0.25rem 0 0; font-size: 0.85rem; color: var( --fg-muted ); text-align: center; }
+
+.replay-info { width: var( --board-size ); max-width: 100%; }
+.replay-info p { margin: 0 0 0.2rem; }
+.replay-action { font-weight: 600; }
+
+.replay-events {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 60vh;
+  overflow-y: auto;
+  border: 1px solid var( --border );
+  border-radius: 8px;
+  font-size: 0.85rem;
+}
+
+.replay-events li {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.3rem 0.6rem;
+  border-bottom: 1px solid var( --border );
+  cursor: pointer;
+}
+
+.replay-events li:hover { background: var( --peer-bg ); color: var( --given-fg ); }
+.replay-events li.is-current { background: var( --selected-bg ); color: #121212; }
+
+.replay-events li.session-start {
+  cursor: default;
+  font-weight: 600;
+  color: var( --fg-muted );
+  background: var( --bg );
+}
+
+.replay-events .event-n { min-width: 2.5rem; color: var( --fg-muted ); text-align: right; }
+.replay-events li.is-current .event-n { color: inherit; }
+.replay-events .event-time { min-width: 4.5rem; font-variant-numeric: tabular-nums; }
+
+@media ( min-width: 50rem ) {
+  .replay-layout {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+
+  .replay-board-column { flex: 0 0 auto; }
+
+  .replay-events {
+    flex: 1 1 18rem;
+    min-width: 18rem;
+    max-height: calc( var( --board-size ) + 10rem );
+  }
+}
