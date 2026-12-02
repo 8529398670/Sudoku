@@ -77,8 +77,10 @@ const GameShell = {
   },
 
   follow( screen ) {
-    // The Play controls in the navbar and sidebar show only on Play.
+    // The Play controls in the navbar and sidebar show only on Play, and
+    // Training's only on Training.
     document.documentElement.classList.toggle( "play-active" , screen === "play" );
+    document.documentElement.classList.toggle( "train-active" , screen === "train" );
     const target = this.screens[ screen ];
     if ( target ) this.mount( target.controller , target.slot );
     else this.park();

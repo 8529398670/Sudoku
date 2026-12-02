@@ -408,7 +408,8 @@
 .game-bar,
 .sidebar-game { display: none; }
 
-.play-active .game-bar {
+.play-active #game-bar,
+.train-active #train-bar {
   display: flex;
   flex: 1 1 auto;
   align-items: center;
@@ -417,7 +418,8 @@
 }
 
 /* The brand stops pushing everything right; the bar does it instead. */
-.play-active .app-navbar .navbar-brand { margin-right: 0 !important; }
+.play-active .app-navbar .navbar-brand,
+.train-active .app-navbar .navbar-brand { margin-right: 0 !important; }
 
 .game-bar-title {
   align-items: baseline;
@@ -427,7 +429,8 @@
   border-left: 1px solid color-mix( in srgb , var( --app-bar-text ) 25% , transparent );
 }
 
-.difficulty-button {
+.difficulty-button,
+.difficulty-button-look {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
@@ -440,8 +443,11 @@
   white-space: nowrap;
 }
 .difficulty-button:hover,
-.difficulty-button:focus-visible { color: inherit; text-decoration: underline; }
-.difficulty-button .bi { font-size: 0.75rem; }
+.difficulty-button:focus-visible,
+.difficulty-button-look:hover,
+.difficulty-button-look:focus-visible { color: inherit; text-decoration: underline; }
+.difficulty-button .bi,
+.difficulty-button-look .bi { font-size: 0.75rem; }
 
 .game-label {
   overflow: hidden;
@@ -484,8 +490,10 @@
    (narrower than most phones) the brand gives its room up too; the sidebar still names the app and
    links home. */
 @media ( max-width: 47.99rem ) {
+  .train-active .app-navbar .navbar-brand { display: none; }
   .play-active .app-navbar .container-fluid { gap: 0.25rem !important; }
-  .play-active .game-bar { gap: 0; }
+  .play-active #game-bar,
+.train-active #train-bar { gap: 0; }
   .play-active .app-navbar .navbar-brand { font-size: 1.1rem; padding: 0; }
   .game-bar-status { margin-left: auto; }
   .game-bar-actions .app-icon-button { padding: 0.25rem; font-size: 1.25rem; }
@@ -662,9 +670,46 @@
 
 /* --- training --------------------------------------------------------------- */
 
-/* train.js toggles .mastered on a list-group item; its badge turns green. */
-#train-list .mastered .train-badge { color: var( --ok-fg ); font-weight: 700; opacity: 1; }
-#train-list .active.mastered .train-badge { color: inherit; }
+/* The navbar's Training bar (#train-bar): the technique picker, always in
+   the navbar (it is the screen's main choice), and the drill's buttons. */
+.train-bar-title { display: flex; align-items: baseline; }
+.train-picker { min-width: 0; }
+.train-picker .difficulty-button-look { max-width: 100%; }
+.train-technique-name { overflow: hidden; text-overflow: ellipsis; }
+.train-bar-actions { gap: 0.4rem; margin-left: auto; }
+.train-bar-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  white-space: nowrap;
+}
+.train-bar-button:not( .btn-primary ) {
+  color: var( --app-bar-text );
+  border-color: color-mix( in srgb , var( --app-bar-text ) 35% , transparent );
+}
+.train-bar-button:not( .btn-primary ):hover,
+.train-bar-button:not( .btn-primary ):focus-visible {
+  color: var( --app-bar-text );
+  background: color-mix( in srgb , var( --app-bar-text ) 10% , transparent );
+}
+
+/* Below lg the title has no left rule (no game label beside the brand). */
+@media ( max-width: 61.99rem ) {
+  .train-bar-title { padding-left: 0; border-left: 0; }
+}
+
+/* The technique menu: long, so it scrolls; each row is the name and how it
+   is going. train.js toggles .mastered; its badge turns green. */
+.train-menu {
+  max-height: min( 75vh , 40rem );
+  overflow-y: auto;
+  min-width: 20rem;
+}
+.train-item { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.train-item .train-badge { color: var( --bs-secondary-color ); white-space: nowrap; }
+.train-item.active .train-badge { color: inherit; opacity: 0.85; }
+.train-item.mastered .train-badge { color: var( --ok-fg ); font-weight: 700; }
+.train-item.active.mastered .train-badge { color: inherit; }
 
 .review-bar {
   display: flex;
@@ -686,9 +731,7 @@
   border-radius: 12px;
 }
 
-.drill-technique { margin: 0; font-size: 1.1rem; font-weight: 800; }
 .drill-prompt { margin: 0; font-size: 0.95rem; line-height: 1.4; }
-.drill-progress { margin: 0; }
 
 .drill-result { margin: 0; padding: 0.45rem 0.6rem; border-radius: 8px; font-size: 0.92rem; font-weight: 600; }
 .drill-result.good { color: var( --ok-fg ); background: var( --ok-bg ); }
@@ -705,8 +748,9 @@
     --board-size: min( var( --board-user-size , min( 72vh , 34rem ) ) , calc( 100vw - var( --game-side ) - var( --game-pad ) - var( --game-controls ) ) , calc( 100dvh - var( --app-navbar-height , 4rem ) - var( --game-chrome ) ) );
   }
 
-  /* Play's toolbar is in the navbar, so its board may take that room. */
-  html:not( .is-fullscreen ):not( .board-only ) #play-slot {
+  /* Play's and Training's toolbars are in the navbar, so its board may take that room. */
+  html:not( .is-fullscreen ):not( .board-only ) #play-slot,
+  html:not( .is-fullscreen ):not( .board-only ) #train-slot {
     --board-size: min( var( --board-user-size , min( 80vh , 40rem ) ) , calc( 100vw - var( --game-side ) - var( --game-pad ) - var( --game-controls ) ) , calc( 100dvh - var( --app-navbar-height , 4rem ) - var( --play-chrome ) ) );
   }
 
@@ -779,14 +823,10 @@
   .is-fullscreen #announcement-banner,
   .is-fullscreen #error-banner,
   .is-fullscreen .status-bar,
-  .is-fullscreen #train-view .view-title,
-  .is-fullscreen #train-view .col-xl-3,
   .is-fullscreen .mode-toggle,
   .is-fullscreen .action-row,
   .is-fullscreen #auto-candidate-row,
   .is-fullscreen .key-hint { display: none !important; }
-
-  .is-fullscreen #train-view .col-xl-9 { width: 100%; }
 
   .is-fullscreen .game-layout {
     align-items: center;
@@ -816,14 +856,6 @@
 
   .sidebar-collapsed { --game-side: 0rem; }
   .is-fullscreen { --game-side: 0rem; }
-}
-
-/* Bootstrap's xl: Training puts the technique list in a quarter of the row,
-   so the board and controls get the other three quarters. */
-@media ( min-width: 75rem ) {
-  html:not( .is-fullscreen ):not( .board-only ) #train-slot {
-    --board-size: min( var( --board-user-size , min( 72vh , 34rem ) ) , calc( ( 100vw - var( --game-side ) - var( --game-pad ) ) * 0.75 - 1.5rem - var( --game-controls ) ) , calc( 100dvh - var( --app-navbar-height , 4rem ) - var( --game-chrome ) ) );
-  }
 }
 
 /* --- print ------------------------------------------------------------------- */

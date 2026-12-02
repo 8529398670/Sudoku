@@ -87,6 +87,27 @@
           </div>
         </div>
       </div>
+      <!-- The Training screen's controls, shown only while Training is
+           (GameShell.follow puts train-active on <html>): the technique
+           picker and its progress, then the drill's buttons. train.js fills
+           the menu. -->
+      <div id="train-bar" class="game-bar train-bar">
+        <div class="game-bar-title train-bar-title">
+          <div class="dropdown train-picker">
+            <button id="train-technique-button" class="btn btn-link difficulty-button-look" type="button"
+                    data-bs-toggle="dropdown" aria-expanded="false" data-i18n-attr="title:train.select_label">
+              <span id="train-technique-name" class="train-technique-name"></span><i class="bi bi-chevron-down" aria-hidden="true"></i>
+            </button>
+            <div id="train-list" class="dropdown-menu train-menu" data-i18n-attr="aria-label:train.select_label"></div>
+          </div>
+          <span id="drill-progress" class="game-label d-none d-md-inline"></span>
+        </div>
+        <div class="game-bar-actions train-bar-actions" role="toolbar" data-i18n-attr="aria-label:train.heading">
+          <button id="drill-hint" type="button" class="btn btn-sm train-bar-button" data-i18n-attr="title:train.hint"><i class="bi bi-lightbulb" aria-hidden="true"></i><span class="d-none d-sm-inline" data-i18n="train.hint"></span></button>
+          <button id="drill-check" type="button" class="btn btn-sm btn-primary train-bar-button" data-i18n-attr="title:train.check"><i class="bi bi-check2" aria-hidden="true"></i><span class="d-none d-sm-inline" data-i18n="train.check"></span></button>
+          <button id="drill-next" type="button" class="btn btn-sm train-bar-button" data-i18n-attr="title:train.next"><i class="bi bi-arrow-right" aria-hidden="true"></i><span class="d-none d-sm-inline" data-i18n="train.next"></span></button>
+        </div>
+      </div>
       <div id="app-nav" class="d-flex align-items-center gap-2" hidden>
         <!-- The app's own top-level links go here. Your account is in the
              sidebar, not up here. -->
@@ -190,23 +211,12 @@
           <div id="play-slot" class="game-slot"></div>
         </section>
 
-        <section class="view view-full game-view" data-view="train" data-path="/train" id="train-view">
-          <!-- Filled in by train.js: the technique list and the drill. -->
-          <div class="d-flex flex-wrap align-items-center gap-2">
-            <h2 class="view-title h4 mb-0 me-auto" data-i18n="train.heading"></h2>
-          </div>
-          <div class="row g-3">
-            <div class="col-12 col-xl-3">
-              <section class="card">
-                <div class="card-body">
-                  <nav id="train-list" class="train-list" data-i18n-attr="aria-label:train.select_label"></nav>
-                </div>
-              </section>
-            </div>
-            <div class="col-12 col-xl-9">
-              <div id="train-slot" class="game-slot"></div>
-            </div>
-          </div>
+        <section class="view view-wide game-view" data-view="train" data-path="/train" id="train-view">
+          <!-- The technique picker and the drill's buttons live in the navbar
+               (#train-bar). This heading is for screen readers. -->
+          <h2 class="view-title visually-hidden" data-i18n="train.heading"></h2>
+
+          <div id="train-slot" class="game-slot"></div>
         </section>
 
         <section class="view view-narrow" data-view="stats" data-path="/stats" id="stats-view">
@@ -259,17 +269,11 @@
             </div>
 
             <section id="controls" class="controls">
-              <!-- Training only: the drill's question and its buttons. -->
+              <!-- Training only: the drill's question and the verdict. Its
+                   buttons are in the navbar (#train-bar). -->
               <section id="drill-panel" class="drill-panel" hidden>
-                <p id="drill-technique" class="drill-technique"></p>
                 <p id="drill-prompt" class="drill-prompt"></p>
                 <p id="drill-result" class="drill-result" role="status" hidden></p>
-                <div class="d-flex flex-wrap gap-2">
-                  <button id="drill-check" type="button" class="btn btn-primary" data-i18n="train.check"></button>
-                  <button id="drill-hint" type="button" class="btn btn-outline-secondary" data-i18n="train.hint"></button>
-                  <button id="drill-next" type="button" class="btn btn-outline-secondary" data-i18n="train.next"></button>
-                </div>
-                <p id="drill-progress" class="text-body-secondary small drill-progress"></p>
               </section>
 
               <!-- The hint panel (hint.js): what the hint says at the chosen

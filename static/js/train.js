@@ -340,7 +340,7 @@ const Trainer = {
   // (mineMore only runs while this screen is showing).
   hidden() {},
 
-  // --- the technique list ------------------------------------------------------
+  // --- the technique menu (navbar dropdown) -------------------------------------
 
   buildList() {
     const list = Dom.get( "train-list" );
@@ -348,23 +348,21 @@ const Trainer = {
     this.listButtons = {};
     const item = function ( name , label ) {
       const button = Dom.el( "button" , {
-        class: "list-group-item list-group-item-action d-flex justify-content-between align-items-center gap-2",
+        class: "dropdown-item train-item",
         attrs: { type: "button" , "data-technique": name , "data-key": "train-" + name },
-        children: [ Dom.el( "span" , { class: "train-name" , text: label } ) , Dom.el( "span" , { class: "train-badge small opacity-75 text-end" } ) ],
+        children: [ Dom.el( "span" , { class: "train-name" , text: label } ) , Dom.el( "span" , { class: "train-badge small" } ) ],
         on: { click: function () { self.choose( name ); } },
       } );
       self.listButtons[ name ] = button;
       return button;
     };
-    const nodes = [ Dom.el( "div" , { class: "list-group" , children: [ item( this.MIXED , I18n.get( "train.mixed" ) ) ] } ) ];
+    const nodes = [ item( this.MIXED , I18n.get( "train.mixed" ) ) ];
     for ( let tier = 1; tier <= 4; tier += 1 ) {
-      nodes.push( Dom.el( "p" , { class: "small text-body-secondary text-uppercase fw-semibold mt-3 mb-1" , text: I18n.get( "train.tier_" + tier ) } ) );
-      nodes.push( Dom.el( "div" , {
-        class: "list-group",
-        children: Engine.TECHNIQUE_INFO.filter( function ( t ) { return t.tier === tier; } ).map( function ( t ) {
-          return item( t.name , I18n.get( "hints.name." + t.name ) );
-        } ),
-      } ) );
+      nodes.push( Dom.el( "hr" , { class: "dropdown-divider" } ) );
+      nodes.push( Dom.el( "h6" , { class: "dropdown-header" , text: I18n.get( "train.tier_" + tier ) } ) );
+      Engine.TECHNIQUE_INFO.filter( function ( t ) { return t.tier === tier; } ).forEach( function ( t ) {
+        nodes.push( item( t.name , I18n.get( "hints.name." + t.name ) ) );
+      } );
     }
     Dom.swap( list , ...nodes );
     this.renderList();
@@ -372,6 +370,7 @@ const Trainer = {
 
   renderList() {
     const self = this;
+    Dom.text( Dom.get( "train-technique-name" ) , this.technique === this.MIXED ? I18n.get( "train.mixed" ) : I18n.get( "hints.name." + this.technique ) );
     Object.keys( this.listButtons ).forEach( function ( name ) {
       const button = self.listButtons[ name ];
       const current = name === self.technique;
@@ -385,7 +384,7 @@ const Trainer = {
       let badge = progress.solved === 0 ? I18n.get( "train.badge_new" ) : I18n.format( "train.badge" , progress );
       if ( TrainProgress.mastered( name ) ) badge = I18n.get( "train.mastered" ) + " · " + badge;
       Dom.text( button.lastChild , badge );
-      button.lastChild.classList.toggle( "fw-bold" , TrainProgress.mastered( name ) );
+      button.classList.toggle( "mastered" , TrainProgress.mastered( name ) );
     } );
   },
 
@@ -470,8 +469,8 @@ const Trainer = {
   showWaiting( message ) {
     Dom.text( Dom.get( "generating-text" ) , message );
     Dom.show( Dom.get( "generating-overlay" ) , true );
-    Dom.text( Dom.get( "drill-technique" ) , "" );
     Dom.text( Dom.get( "drill-prompt" ) , "" );
+    Dom.text( Dom.get( "drill-progress" ) , "" );
     this.showResult( null );
   },
 
@@ -483,14 +482,15 @@ const Trainer = {
 
   renderPanel() {
     const kind = Drill.kind === "place" ? "place" : "eliminate";
-    Dom.text( Dom.get( "drill-technique" ) , this.mixed ? I18n.get( "train.mixed" ) : this.name() );
     Dom.text( Dom.get( "drill-prompt" ) , I18n.format( "train.prompt_" + ( this.mixed ? "mixed_" : "" ) + kind , { technique: this.name() } ) );
     const progress = TrainProgress.get( this.current );
     Dom.text( Dom.get( "drill-progress" ) , this.mixed ? "" : I18n.format( "train.progress" , progress ) );
     Dom.get( "drill-check" ).disabled = this.finished;
     // Once finished, Hint brings the walkthrough back.
     Dom.get( "drill-hint" ).disabled = false;
-    Dom.get( "drill-next" ).className = this.finished ? "btn btn-primary" : "btn btn-outline-secondary";
+    // Once finished, Next is the thing to press.
+    Dom.get( "drill-next" ).classList.toggle( "btn-primary" , this.finished );
+    Dom.get( "drill-check" ).classList.toggle( "btn-primary" , !this.finished );
   },
 
   showResult( text , good ) {
