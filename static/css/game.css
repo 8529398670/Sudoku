@@ -425,8 +425,7 @@
   align-items: baseline;
   gap: 0.75rem;
   min-width: 0;
-  padding-left: 1rem;
-  border-left: 1px solid color-mix( in srgb , var( --app-bar-text ) 25% , transparent );
+  padding-left: 0.5rem;
 }
 
 .difficulty-button,
@@ -693,9 +692,8 @@
   background: color-mix( in srgb , var( --app-bar-text ) 10% , transparent );
 }
 
-/* Below lg the title has no left rule (no game label beside the brand). */
 @media ( max-width: 61.99rem ) {
-  .train-bar-title { padding-left: 0; border-left: 0; }
+  .train-bar-title { padding-left: 0; }
 }
 
 /* The technique menu: long, so it scrolls; each row is the name and how it

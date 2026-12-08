@@ -12,4 +12,5 @@ cp misc/icon/icon.svg static/favicon.svg
 rsvg-convert -w 180 -h 180 misc/icon/icon-square.svg -o static/apple-touch-icon.png
 rsvg-convert -w 192 -h 192 misc/icon/icon.svg -o static/icon-192.png
 rsvg-convert -w 512 -h 512 misc/icon/icon.svg -o static/icon-512.png
+rsvg-convert -w 512 -h 512 misc/icon/icon.svg -o static/icon.png
 ```
