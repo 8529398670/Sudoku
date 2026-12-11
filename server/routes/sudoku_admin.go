@@ -25,8 +25,8 @@ import (
 // on the account, and answers it otherwise.
 func ( handlers *Handlers ) sudokuTarget( c fiber.Ctx , user_id uint64 , what string ) ( user *models.User , refused *refusal ) {
 	actor := security.ActorFrom( c )
-	if refused = actOnRefusal( models.MayActOn( handlers.Store , actor.User.ID , user_id ) , what ); refused != nil { return }
-	user , get_err := models.GetUser( handlers.Store , user_id )
+	if refused = actOnRefusal( models.MayActOn( handlers.store( c ) , actor.User.ID , user_id ) , what ); refused != nil { return }
+	user , get_err := models.GetUser( handlers.store( c ) , user_id )
 	if get_err != nil {
 		refused = refuse( fiber.StatusNotFound , "no such user" )
 	}
@@ -44,7 +44,7 @@ func ( handlers *Handlers ) getUserSudokuFeatures( c fiber.Ctx , in *userIDPath 
 		err = refused
 		return
 	}
-	features , err := models.GetSudokuFeatures( handlers.Store , user.ID )
+	features , err := models.GetSudokuFeatures( handlers.store( c ) , user.ID )
 	if err != nil { return }
 	reply = &sudokuFeaturesReply{ Features: features }
 	return
@@ -71,7 +71,7 @@ func ( handlers *Handlers ) setUserSudokuFeatures( c fiber.Ctx , in *setSudokuFe
 		err = refused
 		return
 	}
-	features , err := models.SetSudokuFeatures( handlers.Store , user.ID , &in.SudokuFeatureChange )
+	features , err := models.SetSudokuFeatures( handlers.store( c ) , user.ID , &in.SudokuFeatureChange )
 	if err != nil { return }
 	handlers.audit( c , logs.KindAdmin , "game features set" , fiber.Map{ "user_id": user.ID , "features": features } )
 	reply = &sudokuFeaturesReply{ Features: features }
@@ -110,7 +110,7 @@ func ( handlers *Handlers ) listUserSudokuGames( c fiber.Ctx , in *userHistoryRe
 		err = refused
 		return
 	}
-	summaries , err := models.JournalSummaries( handlers.Store , user.ID )
+	summaries , err := models.JournalSummaries( handlers.store( c ) , user.ID )
 	if err != nil { return }
 	rows := make( []sudokuHistoryGame , 0 , len( summaries ) )
 	for _ , summary := range summaries {
@@ -159,7 +159,7 @@ func ( handlers *Handlers ) listUserSudokuVisits( c fiber.Ctx , in *userHistoryR
 		err = refused
 		return
 	}
-	visits , err := models.Visits( handlers.Store , user.ID )
+	visits , err := models.Visits( handlers.store( c ) , user.ID )
 	if err != nil { return }
 	rows := make( []sudokuVisitRow , 0 , len( visits ) )
 	for _ , visit := range visits {
@@ -213,13 +213,13 @@ func ( handlers *Handlers ) getUserSudokuJournal( c fiber.Ctx , in *userGamePath
 		err = refuse( fiber.StatusBadRequest , "invalid game id" )
 		return
 	}
-	journal , load_err := models.GetJournal( handlers.Store , user.ID , in.GameID )
+	journal , load_err := models.GetJournal( handlers.store( c ) , user.ID , in.GameID )
 	if errors.Is( load_err , db.ErrNotFound ) {
 		err = refuse( fiber.StatusNotFound , "no such game" )
 		return
 	}
 	if err = load_err; err != nil { return }
-	visits , err := models.Visits( handlers.Store , user.ID )
+	visits , err := models.Visits( handlers.store( c ) , user.ID )
 	if err != nil { return }
 	reply = &sudokuJournalReplyAdmin{
 		User:    sudokuJournalUser{ ID: user.ID , DisplayName: user.DisplayName },
@@ -233,7 +233,7 @@ func ( handlers *Handlers ) getUserSudokuJournal( c fiber.Ctx , in *userGamePath
 	// player's saved copy of the game still knows the puzzle and its
 	// solution, which is enough for the replay to start from the givens.
 	if journal.HasKeyframe() == false {
-		if saved , saved_err := models.GetSavedGames( handlers.Store , user.ID ); saved_err == nil && saved.Games[ in.GameID ] != nil {
+		if saved , saved_err := models.GetSavedGames( handlers.store( c ) , user.ID ); saved_err == nil && saved.Games[ in.GameID ] != nil {
 			reply.FallbackState = saved.Games[ in.GameID ].State
 		}
 	}
@@ -280,13 +280,13 @@ func ( handlers *Handlers ) downloadUserSudokuGame( c fiber.Ctx , in *userGamePa
 // sendSudokuArchive answers with the zip for one game, or for every game
 // when game_id is "".
 func ( handlers *Handlers ) sendSudokuArchive( c fiber.Ctx , user *models.User , game_id string ) ( err error ) {
-	summaries , err := models.JournalSummaries( handlers.Store , user.ID )
+	summaries , err := models.JournalSummaries( handlers.store( c ) , user.ID )
 	if err != nil { return }
-	visits , err := models.Visits( handlers.Store , user.ID )
+	visits , err := models.Visits( handlers.store( c ) , user.ID )
 	if err != nil { return }
 
 	each := func( visit func( journal *models.GameJournal ) bool ) error {
-		return models.AllJournals( handlers.Store , user.ID , visit )
+		return models.AllJournals( handlers.store( c ) , user.ID , visit )
 	}
 	if game_id != "" {
 		kept := []*models.JournalSummary{}
@@ -306,7 +306,7 @@ func ( handlers *Handlers ) sendSudokuArchive( c fiber.Ctx , user *models.User ,
 		}
 		visits = played
 		each = func( visit func( journal *models.GameJournal ) bool ) ( each_err error ) {
-			journal , load_err := models.GetJournal( handlers.Store , user.ID , game_id )
+			journal , load_err := models.GetJournal( handlers.store( c ) , user.ID , game_id )
 			if load_err != nil {
 				each_err = load_err
 				return

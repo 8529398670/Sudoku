@@ -28,7 +28,7 @@ type sudokuSettingsReply struct {
 //     mcp="sudoku_get_settings", read_only=True,
 // )
 func ( handlers *Handlers ) getSudokuSettings( c fiber.Ctx , in *apidoc.None ) ( reply *sudokuSettingsReply , err error ) {
-	settings , err := models.GetSudokuSettings( handlers.Store , security.UserFrom( c ).ID )
+	settings , err := models.GetSudokuSettings( handlers.store( c ) , security.UserFrom( c ).ID )
 	if err != nil { return }
 	reply = &sudokuSettingsReply{}
 	if settings != nil { reply.Settings = &settings.Values }
@@ -50,7 +50,7 @@ func ( handlers *Handlers ) saveSudokuSettings( c fiber.Ctx , in *saveSudokuSett
 		err = refuse( fiber.StatusBadRequest , "unknown setting" )
 		return
 	}
-	if err = models.SaveSudokuSettings( handlers.Store , security.UserFrom( c ).ID , in.Settings ); err != nil { return }
+	if err = models.SaveSudokuSettings( handlers.store( c ) , security.UserFrom( c ).ID , in.Settings ); err != nil { return }
 	reply = &okReply{ Ok: true }
 	return
 }
@@ -68,7 +68,7 @@ type sudokuGamesReply struct {
 //     mcp="sudoku_list_games", read_only=True,
 // )
 func ( handlers *Handlers ) listSudokuGames( c fiber.Ctx , in *Page ) ( reply *sudokuGamesReply , err error ) {
-	record , err := models.GetSavedGames( handlers.Store , security.UserFrom( c ).ID )
+	record , err := models.GetSavedGames( handlers.store( c ) , security.UserFrom( c ).ID )
 	if err != nil { return }
 	reply = &sudokuGamesReply{ CurrentID: record.CurrentID }
 	reply.Games , reply.Paged = cutPage( models.SortedSavedGames( record ) , *in )
@@ -109,7 +109,7 @@ func ( handlers *Handlers ) saveSudokuGame( c fiber.Ctx , in *saveSudokuGameRequ
 		err = refuse( fiber.StatusBadRequest , "invalid updated_at" )
 		return
 	}
-	stored , err := models.SaveGame( handlers.Store , security.UserFrom( c ).ID , &models.SavedGame{
+	stored , err := models.SaveGame( handlers.store( c ) , security.UserFrom( c ).ID , &models.SavedGame{
 		ID:        in.ID,
 		UpdatedAt: in.UpdatedAt,
 		State:     in.State,
@@ -132,7 +132,7 @@ type sudokuResultsReply struct {
 //     mcp="sudoku_list_results", read_only=True,
 // )
 func ( handlers *Handlers ) listSudokuResults( c fiber.Ctx , in *Page ) ( reply *sudokuResultsReply , err error ) {
-	results , err := models.GetSudokuResults( handlers.Store , security.UserFrom( c ).ID )
+	results , err := models.GetSudokuResults( handlers.store( c ) , security.UserFrom( c ).ID )
 	if err != nil { return }
 	reply = &sudokuResultsReply{}
 	reply.Results , reply.Paged = cutPage( results , *in )
@@ -166,10 +166,10 @@ func ( handlers *Handlers ) addSudokuResults( c fiber.Ctx , in *addSudokuResults
 		}
 	}
 	user := security.UserFrom( c )
-	added , err := models.AddSudokuResults( handlers.Store , user.ID , in.Results )
+	added , err := models.AddSudokuResults( handlers.store( c ) , user.ID , in.Results )
 	if err != nil { return }
 	for _ , result := range added {
-		handlers.Webhooks.EmitAs( webhookActor( c ) , models.EventSudokuGameFinished , map[string]any{
+		handlers.Webhooks.EmitAs( handlers.store( c ) , webhookActor( c ) , models.EventSudokuGameFinished , map[string]any{
 			"user_id": user.ID , "game_id": result.GameID , "kind": result.Kind , "difficulty": result.Difficulty ,
 			"outcome": result.Outcome , "seconds": result.Seconds ,
 		} )
@@ -215,7 +215,7 @@ func ( handlers *Handlers ) appendSudokuJournal( c fiber.Ctx , in *sudokuJournal
 			return
 		}
 	}
-	added , keyframe , err := models.AppendJournal( handlers.Store , security.UserFrom( c ).ID , in.SessionID , c.Get( "User-Agent" ) , in.GameID , in.Events )
+	added , keyframe , err := models.AppendJournal( handlers.store( c ) , security.UserFrom( c ).ID , in.SessionID , c.Get( "User-Agent" ) , in.GameID , in.Events )
 	if err != nil { return }
 	reply = &sudokuJournalReply{ Ok: true , Added: added , Keyframe: keyframe }
 	return
@@ -232,7 +232,7 @@ type sudokuFeaturesReply struct {
 //     mcp="sudoku_get_features", read_only=True,
 // )
 func ( handlers *Handlers ) getSudokuFeatures( c fiber.Ctx , in *apidoc.None ) ( reply *sudokuFeaturesReply , err error ) {
-	features , err := models.GetSudokuFeatures( handlers.Store , security.UserFrom( c ).ID )
+	features , err := models.GetSudokuFeatures( handlers.store( c ) , security.UserFrom( c ).ID )
 	if err != nil { return }
 	reply = &sudokuFeaturesReply{ Features: features }
 	return

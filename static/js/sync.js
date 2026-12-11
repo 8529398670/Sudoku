@@ -62,10 +62,16 @@ const SyncStore = {
 
   async load( me ) {
     this.signedIn = Boolean( me && me.authenticated );
-    this.userId = this.signedIn ? me.id : null;
+    // Ids repeat across instances, so the local copy belongs to the scope
+    // and id together: a person in another instance on this browser is
+    // someone else.
+    this.userId = this.signedIn ? ( me.scope ? me.scope + ":" : "" ) + me.id : null;
 
     const owner = this.read( this.KEYS.owner , null );
-    if ( owner !== null && owner !== this.userId ) this.clearLocal();
+    // A bare number is the id written before instances, by the one instance
+    // there was; it is kept rather than lose games not yet pushed.
+    const before = typeof owner === "number" && this.signedIn && owner === me.id;
+    if ( owner !== null && owner !== this.userId && !before ) this.clearLocal();
 
     this.settings = this.read( this.KEYS.settings , null );
     this.games = this.read( this.KEYS.games , {} ) || {};
