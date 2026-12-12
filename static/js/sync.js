@@ -10,6 +10,9 @@
 //             at the next signed-in visit
 const SyncStore = {
   signedIn: false,
+  // True while the browser is only looking at someone's account through a view
+  // link: it reads their results, and sends and stores nothing.
+  viewing: false,
   userId: null,
   settings: null,   // { values: { name: bool } } or null
   games: {},        // id -> { id , updated_at , state }
@@ -43,6 +46,9 @@ const SyncStore = {
   },
 
   write( key , value ) {
+    // Someone looking through a view link never leaves anything in this
+    // browser's own game storage.
+    if ( this.viewing ) return;
     try {
       window.localStorage.setItem( key , JSON.stringify( value ) );
     } catch ( error ) {
@@ -54,6 +60,7 @@ const SyncStore = {
   // since ended -- already lives on the server. Drop this browser's copy
   // rather than show one person's games and stats to whoever is here now.
   clearLocal() {
+    if ( this.viewing ) return;
     const keys = this.KEYS;
     Object.keys( keys ).forEach( function ( name ) {
       try { window.localStorage.removeItem( keys[ name ] ); } catch ( error ) { /* see read() */ }
@@ -61,6 +68,24 @@ const SyncStore = {
   },
 
   async load( me ) {
+    if ( me && me.viewing ) {
+      this.viewing = true;
+      this.signedIn = false;
+      this.userId = null;
+      this.settings = null;
+      this.games = {};
+      this.currentId = null;
+      this.results = [];
+      try {
+        const reply = await Api.sudokuResults();
+        this.results = ( reply.results || [] ).map( function ( result ) {
+          return Object.assign( {} , result , { synced: true } );
+        } );
+      } catch ( error ) {
+        // The Stats screen shows nothing played.
+      }
+      return;
+    }
     this.signedIn = Boolean( me && me.authenticated );
     // Ids repeat across instances, so the local copy belongs to the scope
     // and id together: a person in another instance on this browser is

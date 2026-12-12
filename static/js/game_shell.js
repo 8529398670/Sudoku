@@ -26,6 +26,16 @@ const GameShell = {
 
   async init( me ) {
     await SyncStore.load( me );
+    if ( me.viewing ) {
+      // Opened through a view link: the player's stats can be read, but a
+      // puzzle cannot be played, so Play and Training are not offered and the
+      // board is never set up (the server refuses every write anyway).
+      Stats.init();
+      Nav.fallback = "stats";
+      Dom.show( Dom.get( "play-view" ) , false );
+      Dom.show( Dom.get( "train-view" ) , false );
+      return;
+    }
     let features = null;
     if ( me.authenticated ) {
       try {

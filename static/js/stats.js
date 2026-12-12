@@ -25,7 +25,7 @@ const Stats = {
 
   open( difficulty ) {
     this.show( difficulty || ( Game.meta ? Game.meta.difficulty : this.difficulty ) );
-    Dom.show( Dom.get( "stats-signed-out" ) , SyncStore.signedIn === false );
+    Dom.show( Dom.get( "stats-signed-out" ) , SyncStore.signedIn === false && !SyncStore.viewing );
   },
 
   show( difficulty ) {
