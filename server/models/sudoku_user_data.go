@@ -20,10 +20,16 @@ import (
 //     of a game winning.
 //   - results: every finished game, one per game id.
 //   - features, journal, visits: not copied, with the reason registered below.
+//     They are not transferred either, and need no Left: the plain account
+//     delete (DeleteSudokuData) already removes all of them.
+//
+// settings, games and results also move with the account (transfer.go): the
+// player owns each alone and nobody else uses it, so Export writes it, Import
+// merges it as Copy does, and Left removes it at the source.
 func init() {
-	RegisterUserData( UserData{ Name: "settings" , Copy: copySudokuSettings , NotMirrored: settingsNotMirrored } )
-	RegisterUserData( UserData{ Name: "games" , Copy: copySudokuGames , Mirror: sudokuGamesMirror{} } )
-	RegisterUserData( UserData{ Name: "results" , Copy: copySudokuResults , Mirror: sudokuResultsMirror{} } )
+	RegisterUserData( UserData{ Name: "settings" , Copy: copySudokuSettings , NotMirrored: settingsNotMirrored , Export: exportSudokuSettings , Import: importSudokuSettings , Left: leftSudokuBucket( db.BucketSudokuSettings ) } )
+	RegisterUserData( UserData{ Name: "games" , Copy: copySudokuGames , Mirror: sudokuGamesMirror{} , Export: exportSudokuGames , Import: importSudokuGames , Left: leftSudokuBucket( db.BucketSudokuGames ) } )
+	RegisterUserData( UserData{ Name: "results" , Copy: copySudokuResults , Mirror: sudokuResultsMirror{} , Export: exportSudokuResults , Import: importSudokuResults , Left: leftSudokuBucket( db.BucketSudokuResults ) } )
 	RegisterUserDataNotCopied( "features" , "an admin's limits on this one player (hints, check, reveal), not something the player made" )
 	RegisterUserDataNotCopied( "journal" , "the move-by-move record of the source's own play, read by the admin history screen for that player" )
 	RegisterUserDataNotCopied( "visits" , "the source's sign-in sessions and devices" )
@@ -34,6 +40,12 @@ func copySudokuSettings( tx *db.Tx , from *User , to *User , ids *IDMap , option
 	err = tx.Get( db.BucketSudokuSettings , encryption.Uint64ToBytes( from.ID ) , theirs )
 	if errors.Is( err , db.ErrNotFound ) { err = nil ; return }
 	if err != nil { return }
+	report , err = putSudokuSettings( tx , to , theirs )
+	return
+}
+
+// putSudokuSettings gives to the settings when it has none of its own.
+func putSudokuSettings( tx *db.Tx , to *User , theirs *SudokuSettings ) ( report PartReport , err error ) {
 	mine := &SudokuSettings{}
 	err = tx.Get( db.BucketSudokuSettings , encryption.Uint64ToBytes( to.ID ) , mine )
 	if err == nil {
@@ -49,6 +61,13 @@ func copySudokuSettings( tx *db.Tx , from *User , to *User , ids *IDMap , option
 func copySudokuGames( tx *db.Tx , from *User , to *User , ids *IDMap , options CopyOptions ) ( report PartReport , err error ) {
 	theirs := newSavedGames()
 	if err = getOrEmpty( tx , db.BucketSudokuGames , encryption.Uint64ToBytes( from.ID ) , theirs ); err != nil { return }
+	report , err = mergeSudokuGames( tx , to , theirs )
+	return
+}
+
+// mergeSudokuGames merges theirs into to's saved games: a game to already
+// has stays unless theirs was played more recently.
+func mergeSudokuGames( tx *db.Tx , to *User , theirs *SavedGames ) ( report PartReport , err error ) {
 	if len( theirs.Games ) == 0 { return }
 	mine := newSavedGames()
 	if err = getOrEmpty( tx , db.BucketSudokuGames , encryption.Uint64ToBytes( to.ID ) , mine ); err != nil { return }
@@ -72,12 +91,18 @@ func copySudokuGames( tx *db.Tx , from *User , to *User , ids *IDMap , options C
 func copySudokuResults( tx *db.Tx , from *User , to *User , ids *IDMap , options CopyOptions ) ( report PartReport , err error ) {
 	theirs := &SudokuResultLog{}
 	if err = getOrEmpty( tx , db.BucketSudokuResults , encryption.Uint64ToBytes( from.ID ) , theirs ); err != nil { return }
-	if len( theirs.Results ) == 0 { return }
+	report , err = mergeSudokuResults( tx , to , theirs.Results )
+	return
+}
+
+// mergeSudokuResults adds the results to's log does not have, by game id.
+func mergeSudokuResults( tx *db.Tx , to *User , results []SudokuResult ) ( report PartReport , err error ) {
+	if len( results ) == 0 { return }
 	mine := &SudokuResultLog{}
 	if err = getOrEmpty( tx , db.BucketSudokuResults , encryption.Uint64ToBytes( to.ID ) , mine ); err != nil { return }
 	seen := make( map[string]bool , len( mine.Results ) )
 	for _ , existing := range mine.Results { seen[ existing.GameID ] = true }
-	for _ , result := range theirs.Results {
+	for _ , result := range results {
 		if seen[ result.GameID ] {
 			report.Skipped++
 			continue
